@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>Emotion Dashboard</title>
+
+<link rel="stylesheet" href="/static/style.css">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+
+<body id="page">
+
+<div class="main-container">
+
+<div class="left-panel">
+
+<div class="camera-card">
+
+<h2>Live Feed</h2>
+
+<img src="{{ url_for('video') }}">
+
+</div>
+
+</div>
+
+<div class="right-panel">
+
+<div class="card">
+
+<h3>Current Emotion</h3>
+<h1 id="emotion_text">Loading...</h1>
+
+</div>
+
+<div class="card">
+
+<h3>Confidence</h3>
+<h1 id="confidence_text">0%</h1>
+
+</div>
+
+<div class="card">
+
+<h3>FPS</h3>
+<h1 id="fps_text">0</h1>
+
+</div>
+
+<div class="card">
+
+<h3>Stress Level</h3>
+<h1 id="stress_text">Calculating...</h1>
+
+</div>
+
+<div class="chart-card">
+
+<h3>Stress Trend</h3>
+
+<canvas id="stressChart"></canvas>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+const stressData = []
+
+const labels = []
+
+const ctx = document
+.getElementById('stressChart')
+.getContext('2d')
+
+const stressChart = new Chart(ctx, {
+
+type: 'line',
+
+data: {
+
+labels: labels,
+
+datasets: [{
+
+label: 'Stress Score',
+
+data: stressData,
+
+borderWidth: 3,
+
+tension: 0.3
+
+}]
+
+},
+
+options: {
+
+responsive: true,
+
+scales: {
+
+y: {
+
+min: 0,
+max: 100
+
+}
+
+}
+
+}
+
+})
+
+function updateEmotion(){
+
+fetch('/emotion')
+
+.then(response => response.json())
+
+.then(data => {
+
+document.getElementById("emotion_text")
+.innerText = data.emotion
+
+document.getElementById("confidence_text")
+.innerText = data.confidence + "%"
+
+document.getElementById("fps_text")
+.innerText = data.fps
+
+let page = document.getElementById("page")
+
+if(data.emotion == "Happy")
+page.style.backgroundColor = "#dfffe0"
+
+else if(data.emotion == "Sad")
+page.style.backgroundColor = "#dce8ff"
+
+else if(data.emotion == "Angry")
+page.style.backgroundColor = "#ffdede"
+
+else if(data.emotion == "Surprise")
+page.style.backgroundColor = "#fff7d6"
+
+else if(data.emotion == "Fear")
+page.style.backgroundColor = "#eddcff"
+
+else if(data.emotion == "Disgust")
+page.style.backgroundColor = "#e8ffd8"
+
+else
+page.style.backgroundColor = "#f2f2f2"
+
+})
+
+}
+
+function updateStress(){
+
+fetch('/stress')
+
+.then(response => response.json())
+
+.then(data => {
+
+document.getElementById("stress_text")
+.innerText =
+data.stress_level +
+" (" +
+data.stress_score +
+"%)"
+
+const currentTime = new Date()
+.toLocaleTimeString()
+
+labels.push(currentTime)
+
+stressData.push(data.stress_score)
+
+if(labels.length > 10){
+
+labels.shift()
+stressData.shift()
+
+}
+
+stressChart.update()
+
+})
+
+}
+
+setInterval(updateEmotion, 1000)
+
+setInterval(updateStress, 1000)
+
+</script>
+
+</body>
+
+</html>
